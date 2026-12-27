@@ -1,0 +1,21 @@
+# Runtime data & local overrides
+data/
+*.local.json
+com.*.tokenview.plist
+
+# Local previews & scratch
+.research/
+preview-*.png
+
+# Python & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# OS & editor
+.DS_Store

@@ -1,0 +1,310 @@
+/* ==========================================================================
+   TokenView — Design Tokens & Tactile Motion System
+   Aesthetic: Minimalist Editorial Light & Dark (Pure, Airy, Effortless)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #ffffff;
+  --bg-topbar: rgba(255, 255, 255, 0.86);
+  --bg-panel: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --bg-hover: #f7f7f8;
+  --bg-active: #ececef;
+  --bg-well: #f4f4f5;
+  --bg-input: #f6f6f7;
+  --bg-note: #fafafa;
+  --bg-overlay: rgba(17, 17, 19, 0.24);
+  --bg-tooltip: rgba(255, 255, 255, 0.94);
+  --tooltip-text: #111113;
+  --tooltip-muted: #71717a;
+  --tooltip-border: rgba(0, 0, 0, 0.08);
+
+  --text-primary: #111113;
+  --text-secondary: #52525b;
+  --text-muted: #8e8e93;
+  --text-faint: #b8b8c0;
+  --text-inverse: #ffffff;
+
+  --border-subtle: #f2f2f5;
+  --border: #eaeaeD;
+  --border-strong: #d4d4dc;
+  --border-focus: #18181b;
+
+  --accent: #18181b;
+  --accent-hover: #27272a;
+
+  --good: #16a34a;
+  --good-bright: #34c787;
+  --good-soft: #f0fdf4;
+  --warn: #d97706;
+  --warn-soft: #fffbeb;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --variant-ink: #6d56e5;
+  --variant-soft: rgba(139, 116, 249, 0.11);
+
+  --chart-grid: #ececef;
+  --chart-axis: #8e8e93;
+  --chart-crosshair: rgba(17, 17, 19, 0.14);
+  --chart-track: #f1f1f4;
+  --chart-empty: #f4f4f5;
+  --chart-dot: #d4d4d8;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-tooltip: 0 6px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+
+  /* Liquid Glass — floating chrome only (topbar / segmented / sheets / popovers).
+     Reserved for the custom-range sheet only — buttons and chrome stay solid. */
+  --glass-bg:
+    radial-gradient(130% 100% at var(--mx, 18%) var(--my, -10%), rgba(255, 255, 255, 0.55), transparent 46%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.36) 42%, rgba(255, 255, 255, 0.54));
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-hairline: rgba(17, 17, 19, 0.09);
+  --glass-ring: rgba(17, 17, 19, 0.07);
+  --glass-edge-top: rgba(255, 255, 255, 0.95);
+  --glass-edge-bottom: rgba(255, 255, 255, 0.22);
+  --glass-shadow:
+    0 0 0 0.5px var(--glass-ring),
+    0 2px 6px rgba(17, 17, 27, 0.06),
+    0 18px 44px rgba(24, 24, 52, 0.16),
+    0 36px 90px rgba(24, 24, 52, 0.08);
+  --glass-blur: blur(22px) saturate(190%) brightness(1.06);
+
+
+  /* Calendar range selection */
+  --range-band: rgba(79, 143, 247, 0.14);
+  --range-band-preview: rgba(79, 143, 247, 0.08);
+  --range-ink: #ffffff;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Inter", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --topbar-h: 52px;
+  --workspace-max: 1080px;
+
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --z-topbar: 40;
+  --z-drawer: 100;
+  --z-modal: 140;
+  --z-tooltip: 220;
+  --z-toast: 260;
+  --z-loading: 300;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 150ms;
+  --t-base: 240ms;
+  --t-slow: 380ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #111113;
+  --bg-topbar: rgba(17, 17, 19, 0.86);
+  --bg-panel: #17171a;
+  --bg-subtle: #222226;
+  --bg-hover: #242429;
+  --bg-active: #2c2c32;
+  --bg-well: #1e1e22;
+  --bg-input: #1e1e22;
+  --bg-note: #1a1a1e;
+  --bg-overlay: rgba(0, 0, 0, 0.6);
+  --bg-tooltip: rgba(28, 28, 32, 0.94);
+  --tooltip-text: #f4f4f5;
+  --tooltip-muted: #a1a1aa;
+  --tooltip-border: rgba(255, 255, 255, 0.1);
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-faint: #52525b;
+  --text-inverse: #111113;
+
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-focus: #e4e4e7;
+
+  --accent: #f4f4f5;
+  --accent-hover: #ffffff;
+
+  --good: #34d399;
+  --good-bright: #34d399;
+  --good-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.12);
+  --variant-ink: #a78bfa;
+  --variant-soft: rgba(167, 139, 250, 0.14);
+
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: #71717a;
+  --chart-crosshair: rgba(255, 255, 255, 0.2);
+  --chart-track: rgba(255, 255, 255, 0.08);
+  --chart-empty: rgba(255, 255, 255, 0.05);
+  --chart-dot: rgba(255, 255, 255, 0.18);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --shadow-tooltip: 0 10px 28px rgba(0, 0, 0, 0.52);
+
+  --glass-bg:
+    radial-gradient(130% 100% at var(--mx, 18%) var(--my, -10%), rgba(255, 255, 255, 0.16), transparent 46%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05) 42%, rgba(255, 255, 255, 0.1));
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-hairline: rgba(255, 255, 255, 0.14);
+  --glass-ring: rgba(255, 255, 255, 0.1);
+  --glass-edge-top: rgba(255, 255, 255, 0.28);
+  --glass-edge-bottom: rgba(255, 255, 255, 0.05);
+  --glass-shadow:
+    0 0 0 0.5px var(--glass-ring),
+    0 2px 8px rgba(0, 0, 0, 0.4),
+    0 20px 48px rgba(0, 0, 0, 0.55),
+    0 36px 90px rgba(0, 0, 0, 0.35);
+  --glass-blur: blur(22px) saturate(170%) brightness(1.1);
+
+  --range-band: rgba(96, 165, 250, 0.22);
+  --range-band-preview: rgba(96, 165, 250, 0.12);
+  --range-ink: #111113;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow-x: hidden;
+  transition: background-color var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out);
+}
+
+h1, h2, h3, h4, h5, h6, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: none; padding: 0; cursor: pointer; }
+button:disabled { opacity: 0.38; cursor: not-allowed; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+@keyframes loadingSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(36px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: translateY(-6px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Apple sheet / popover entrance: settles from the anchor with a soft spring */
+@keyframes popIn {
+  from { transform: translateY(6px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes popInCenter {
+  from { transform: translate(-50%, -50%) translateY(8px) scale(0.98); opacity: 0; }
+  to { transform: translate(-50%, -50%) translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes riseIn {
+  from { transform: translateY(9px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes calNext {
+  from { transform: translateX(16px); opacity: 0; filter: blur(3px); }
+  to { transform: translateX(0); opacity: 1; filter: blur(0); }
+}
+
+@keyframes calPrev {
+  from { transform: translateX(-16px); opacity: 0; filter: blur(3px); }
+  to { transform: translateX(0); opacity: 1; filter: blur(0); }
+}
+
+@keyframes barRise {
+  from { transform: scaleY(0); opacity: 0.4; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Without backdrop-filter there is no glass — fall back to honest solid chrome */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass,
+  .range-popover {
+    background: var(--bg-panel) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass,
+  .range-popover {
+    background: var(--bg-panel) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

@@ -1,0 +1,415 @@
+"""Unit tests for config, model normalization, pricing hot-reload, DST analytics, and reported_cost."""
+
+import datetime as dt
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tokenview import analytics, config, db
+
+
+class TestConfigAndPricing(unittest.TestCase):
+    def test_canonical_model_and_provider_inference(self):
+        cases = [
+            ("Claude Opus 5.5 High", "claude-opus-5-5", "anthropic"),
+            ("claude-sonnet-5-5-high", "claude-sonnet-5-5", "anthropic"),
+            ("claude-fable-5-1-thinking-high", "claude-fable-5-1", "anthropic"),
+            ("Gemini 4 Neon (XHigh)", "gemini-4-neon", "google"),
+            ("gemini-4-neon-high", "gemini-4-neon", "google"),
+            ("Gemini 4 Hydrogen (Medium)", "gemini-4-hydrogen", "google"),
+            ("Orchestrator (Carbon)", "gemini-pro-orchestrator", "google"),
+            ("gemini-flash-worker-agy", "gemini-flash-worker", "google"),
+            ("GPT-6.2 Sol XHigh Thinking", "gpt-6.2-sol", "openai"),
+            ("gpt-6-2-sol-xhigh", "gpt-6.2-sol", "openai"),
+            ("gpt-6.2-sol", "gpt-6.2-sol", "openai"),
+            ("GPT-6.2 Astra High Thinking", "gpt-6.2-astra", "openai"),
+            ("gpt-6-2-astra-medium", "gpt-6.2-astra", "openai"),
+            ("SWE-2.1 High", "swe-2.1", "devin"),
+            ("swe-2-1-max", "swe-2.1", "devin"),
+            ("swe-2-1-medium", "swe-2.1", "devin"),
+            ("swe-2-1-max-lightning", "swe-2.1-ultrafast", "devin"),
+            ("SWE-2.1 Ultrafast High", "swe-2.1-ultrafast", "devin"),
+            ("SWE-2 High", "swe-2-high", "devin"),
+            ("SWE-2 Max", "swe-2-max", "devin"),
+            ("swe-2-flash-max", "swe-2-flash-max", "devin"),
+            ("SWE-2 Flash Medium", "swe-2-flash-medium", "devin"),
+            ("big-pickle", "big-pickle", "opencode"),
+            ("beam-free", "beam-free", "opencode"),
+            ("grok-bot-automation", "grok-bot-automation", "xai"),
+            ("cursor-grok-4.6-high-fast", "grok-4.6", "xai"),
+            ("grok-4.7-xhigh-fast", "grok-4.7", "xai"),
+            ("composer-2.5-fast", "composer-2.5", "cursor"),
+        ]
+        for raw, expected_model, expected_prov in cases:
+            got = config.canonical_model(raw)
+            self.assertEqual(got, expected_model, f"canonical_model({raw!r}) -> {got!r}")
+            self.assertEqual(
+                config.infer_provider(got, fallback="devin"),
+                expected_prov,
+                f"infer_provider({got!r})",
+            )
+
+    def test_cost_of_5m_vs_1h_and_reported_cost(self):
+        price = {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 5.0, "cache_write_1h": 8.0}
+        parts = config.cost_of(price, 1_000_000, 2_000_000, 1_000_000, 600_000, 500_000)
+        # input: $4, cw: 0.4M*$5 + 0.6M*$8 = $6.8, cr: $0.4, out: $10
+        self.assertAlmostEqual(parts[0], 4.0, places=6)
+        self.assertAlmostEqual(parts[1], 6.8, places=6)
+        self.assertAlmostEqual(parts[2], 0.4, places=6)
+        self.assertAlmostEqual(parts[3], 10.0, places=6)
+
+        # Authoritative reported_cost sums cleanly to exact reported amount
+        rc_parts = config.cost_of(None, 1000, 9000, 0, 0, 200, reported_cost=1.25)
+        self.assertAlmostEqual(sum(rc_parts), 1.25, places=6)
+
+    def test_prices_hot_reload(self):
+        with tempfile.TemporaryDirectory() as td:
+            pfile = Path(td) / "prices.json"
+            pfile.write_text(json.dumps({"providers": {}, "models": {"m-a": {"label": "A", "input": 1, "output": 2, "cache_read": 0, "cache_write": 0}}}), encoding="utf-8")
+            with mock.patch.object(config, "PRICES_PATH", pfile), \
+                 mock.patch.object(config, "_PRICES_SIG", None), \
+                 mock.patch.object(config, "_PRICES_DATA", {"providers": {}, "models": {}, "aliases": {}}), \
+                 mock.patch.object(config, "_PRICE_CACHE", {}):
+                self.assertIsNotNone(config.price_for("m-a"))
+                self.assertIsNone(config.price_for("m-b"))
+                pfile.write_text(json.dumps({"providers": {}, "models": {"m-a": {"label": "A", "input": 1, "output": 2, "cache_read": 0, "cache_write": 0}, "m-b": {"label": "B", "input": 3, "output": 6, "cache_read": 0, "cache_write": 0}}}), encoding="utf-8")
+                self.assertIsNotNone(config.price_for("m-b"))
+                self.assertEqual(config.price_for("m-b")["input"], 3)
+
+    def test_user_overrides_do_not_modify_repo_defaults(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            base_prices = root / "prices.json"
+            user_prices = root / "data" / "prices.local.json"
+            base_cfg = root / "config.json"
+            user_cfg = root / "data" / "config.json"
+
+            base_prices_text = json.dumps({
+                "providers": {"openai": "OpenAI"},
+                "models": {
+                    "m-base": {"label": "Base", "input": 1.0, "output": 2.0, "cache_read": 0.1, "cache_write": 0.0},
+                    "m-keep": {"label": "Keep", "input": 4.0, "output": 8.0, "cache_read": 0.4, "cache_write": 0.0},
+                },
+                "aliases": {},
+            })
+            base_prices.write_text(base_prices_text, encoding="utf-8")
+            base_cfg.write_text('{"timezone": "system"}\n', encoding="utf-8")
+
+            with mock.patch.object(config, "PRICES_PATH", base_prices), \
+                 mock.patch.object(config, "USER_PRICES_PATH", user_prices), \
+                 mock.patch.object(config, "CONFIG_PATH", base_cfg), \
+                 mock.patch.object(config, "USER_CONFIG_PATH", user_cfg), \
+                 mock.patch.object(config, "_PRICES_SIG", None), \
+                 mock.patch.object(config, "_PRICES_DATA", {"providers": {}, "models": {}, "aliases": {}}), \
+                 mock.patch.object(config, "_PRICE_CACHE", {}), \
+                 mock.patch.dict(config.CONFIG, {"timezone": "system"}, clear=True):
+                config.save_model_price({"model": "m-base", "input": 9.0, "output": 18.0})
+                self.assertEqual(base_prices.read_text(encoding="utf-8"), base_prices_text)
+                self.assertTrue(user_prices.is_file())
+                self.assertEqual(config.price_for("m-base")["input"], 9.0)
+                self.assertEqual(config.price_for("m-keep")["input"], 4.0)
+
+                config.save_timezone("UTC")
+                self.assertEqual(base_cfg.read_text(encoding="utf-8"), '{"timezone": "system"}\n')
+                self.assertEqual(json.loads(user_cfg.read_text(encoding="utf-8"))["timezone"], "UTC")
+
+    def test_demo_dataset_populates_clean_events(self):
+        from tokenview.demo import populate_demo_db
+
+        with tempfile.TemporaryDirectory() as td:
+            demo_db = Path(td) / "demo.db"
+            stats = populate_demo_db(demo_db, days=7, seed=7)
+            self.assertGreater(stats["events"], 0)
+            self.assertGreater(stats["sessions"], 0)
+            conn = db.open_db(demo_db)
+            try:
+                ov = analytics.build_overview(conn, {"range": ["all"]})
+                self.assertEqual(ov["totals"]["calls"], stats["events"])
+                unpriced = [m["id"] for m in ov["by_model"] if not m["priced"]]
+                self.assertEqual(unpriced, [])
+            finally:
+                conn.close()
+
+
+class TestAnalyticsAndDST(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "test.db"
+        db.init_db(self.db_path)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_dst_day_and_hour_bucketing_los_angeles(self):
+        if "America/Los_Angeles" not in config.all_timezones():
+            self.skipTest("IANA tzdata not available in this Python environment")
+        # 2026-11-01 is US DST fall-back day (PDT UTC-7 -> PST UTC-8 at 02:00 local).
+        # 2026-10-31 23:30 PDT == 2026-11-01 06:30:00 UTC -> MUST bucket to 2026-10-31 in LA!
+        # With constant PST (-8h) offset bug it would still be 10-31 22:30, so test the reverse:
+        # 2026-10-31 00:30 PDT == 2026-10-31 07:30:00 UTC -> with PST (-8h) bug it shifts to 2026-10-30 23:30 (WRONG DAY!)
+        ts_pdt = int(dt.datetime(2026, 10, 31, 7, 30, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)
+        ts_pst = int(dt.datetime(2026, 11, 2, 8, 30, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)  # 2026-11-02 00:30 PST
+
+        conn = db.open_db(self.db_path)
+        try:
+            db.insert_events(conn, [
+                db.make_event("e1", "claude", "s1", "Claude Code", "anthropic", "claude-opus-5-5", "turn", ts_pdt, 100, 0, 0, 50),
+                db.make_event("e2", "claude", "s1", "Claude Code", "anthropic", "claude-opus-5-5", "turn", ts_pst, 200, 0, 0, 50),
+            ])
+            conn.commit()
+            with mock.patch.dict(config.CONFIG, {"timezone": "America/Los_Angeles"}):
+                self.assertTrue(config.zone_has_dst())
+                groups = analytics.fetch_groups(conn, 0, bucket="day")
+                buckets = {g.bucket: g.input for g in groups}
+                self.assertEqual(buckets.get("2026-10-31"), 100)
+                self.assertEqual(buckets.get("2026-11-02"), 200)
+                self.assertNotIn("2026-10-30", buckets)
+        finally:
+            conn.close()
+
+    def test_reported_cost_and_deterministic_provider(self):
+        now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+        conn = db.open_db(self.db_path)
+        try:
+            db.insert_events(conn, [
+                db.make_event("d1", "devin", "sd1", "Devin", "devin", "claude-opus-5-5", "turn", now_ms, 1_000_000, 0, 0, 0),
+                db.make_event("c1", "claude", "sc1", "Claude Code", "anthropic", "claude-opus-5-5", "turn", now_ms, 1_000_000, 0, 0, 0),
+                db.make_event("g1", "grokbot", "sg1", "GrokBot", "xai", "grok-bot-default", "turn", now_ms, 500, 10_000, 0, 200, reported_cost=2.5),
+            ])
+            db.upsert_sessions(conn, [
+                ("devin", "sd1", "Devin Task", "/Users/demo/projects/demo"),
+                ("claude", "sc1", "Claude Task", "/Users/demo/projects/demo"),
+                ("grokbot", "sg1", "Grok Session", ""),
+            ])
+            conn.commit()
+
+            ov = analytics.build_overview(conn, {"range": ["7d"]})
+            by_model = {m["id"]: m for m in ov["by_model"]}
+            # Provider for claude-opus-5-5 MUST be anthropic even though Devin used it too
+            self.assertEqual(by_model["claude-opus-5-5"]["provider"], "anthropic")
+            # grok-bot-default MUST be priced via reported_cost ($2.50)
+            self.assertTrue(by_model["grok-bot-default"]["priced"])
+            self.assertTrue(by_model["grok-bot-default"]["reported_cost"])
+            self.assertAlmostEqual(by_model["grok-bot-default"]["cost"], 2.5, places=6)
+            self.assertEqual(ov["sessions_total"], 3)
+            self.assertFalse(ov["sessions_truncated"])
+            self.assertNotIn("saved", ov["totals"])
+            self.assertNotIn("no_cache_cost", ov["totals"])
+            # Regression check: 7x24 heatmap & 24h hourly profile MUST match total calls (not silently 0)
+            heatmap_calls = sum(cell["calls"] for row in ov["heatmap"] for cell in row)
+            hourly_calls = sum(slot["calls"] for slot in ov["hourly_profile"])
+            self.assertEqual(heatmap_calls, 3)
+            self.assertEqual(hourly_calls, 3)
+
+            # Calls sorting by cost should put $4.00 rows before $2.50 row
+            calls = analytics.build_calls(conn, {"range": ["7d"], "sort": ["cost"], "dir": ["desc"]})
+            self.assertEqual(len(calls["rows"]), 3)
+            self.assertEqual(calls["rows"][-1]["id"], "g1")
+            self.assertTrue(calls["rows"][-1]["reported_cost"])
+            # Unpriced filter MUST NOT include reported_cost events
+            unp = analytics.build_calls(conn, {"range": ["7d"], "unpriced": ["1"]})
+            self.assertEqual(unp["total"], 0)
+        finally:
+            conn.close()
+
+
+    def test_variant_fingerprint_detection_and_analytics(self):
+        self.assertTrue(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon-r"))
+        self.assertTrue(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon-s"))
+        self.assertTrue(config.is_variant_fingerprint("gemini-4-argon", "gemini-4-argon-trial"))
+        self.assertTrue(config.is_variant_fingerprint("deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"))
+        self.assertTrue(config.is_variant_fingerprint("claude-opus-5-5", "claude-opus-5-5-20261201"))
+        self.assertTrue(config.is_variant_fingerprint("swe-2.1", "devin/swe-2-1-preview"))
+        self.assertFalse(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon"))
+        self.assertFalse(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon-xhigh"))
+        self.assertFalse(config.is_variant_fingerprint("grok-4.7", "grok-4.7-xhigh-fast"))
+        self.assertFalse(config.is_variant_fingerprint("swe-2.1", "swe-2-1-xhigh"))
+        self.assertFalse(config.is_variant_fingerprint("deepseek-v4.1-flash", "deepseek-flash"))
+        self.assertFalse(config.is_variant_fingerprint("gpt-6.2-sol", "gpt-6.2-sol (xhigh)"))
+        self.assertEqual(config.canonical_model("gemini-helium-xhigh"), "gemini-4-helium")
+        self.assertEqual(config.canonical_model("gemini-helium-high"), "gemini-4-helium")
+        self.assertEqual(config.canonical_model("Gemini Helium (XHigh)"), "gemini-4-helium")
+        self.assertEqual(config.model_label("gemini-4-helium"), "Gemini 4 Helium")
+        self.assertFalse(config.is_variant_fingerprint("gemini-4-helium", "gemini-4-helium"))
+        self.assertTrue(config.is_variant_fingerprint("gemini-4-helium", "gemini-4-helium-r"))
+
+        now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+        conn = db.open_db(self.db_path)
+        try:
+            db.insert_events(conn, [
+                db.make_event("a1", "antigravity", "sa1", "Antigravity", "google", "gemini-4-neon-xhigh", "turn", now_ms, 1000, 9000, 0, 200, raw_model="gemini-4-neon-xhigh", fingerprint="gemini-4-neon"),
+                db.make_event("a2", "antigravity", "sa1", "Antigravity", "google", "gemini-4-neon-xhigh", "turn", now_ms + 1000, 1200, 9500, 0, 300, raw_model="gemini-4-neon-xhigh", fingerprint="gemini-4-neon-r"),
+                db.make_event("c1", "codex", "sc1", "Codex", "openai", "gpt-6.2-sol", "turn", now_ms + 2000, 500, 4000, 0, 100, raw_model="gpt-6.2-sol (xhigh)", fingerprint="gpt-6.2-sol"),
+            ])
+            db.upsert_sessions(conn, [("antigravity", "sa1", "Neon XHigh Test", ""), ("codex", "sc1", "Codex Test", "")])
+            conn.commit()
+
+            ov = analytics.build_overview(conn, {"range": ["7d"]})
+            fps = {(f["fingerprint"], f["raw_model"]): f for f in ov["by_fingerprint"]}
+            self.assertIn(("gemini-4-neon-r", "gemini-4-neon-xhigh"), fps)
+            self.assertTrue(fps[("gemini-4-neon-r", "gemini-4-neon-xhigh")]["is_variant"])
+            self.assertFalse(fps[("gemini-4-neon", "gemini-4-neon-xhigh")]["is_variant"])
+            self.assertFalse(fps[("gpt-6.2-sol", "gpt-6.2-sol (xhigh)")]["is_variant"])
+
+            by_m = {m["id"]: m for m in ov["by_model"]}
+            self.assertEqual(by_m["gemini-4-neon"]["variant_fingerprints"], ["gemini-4-neon-r"])
+
+            sess = analytics.build_session(conn, {"source": ["antigravity"], "id": ["sa1"]})
+            self.assertEqual(len(sess["fingerprint_switches"]), 1)
+            self.assertEqual(sess["fingerprint_switches"][0]["from"], "gemini-4-neon")
+            self.assertEqual(sess["fingerprint_switches"][0]["to"], "gemini-4-neon-r")
+
+            filtered = analytics.build_calls(conn, {"range": ["7d"], "fingerprint": ["gemini-4-neon-r"]})
+            self.assertEqual(filtered["total"], 1)
+            self.assertEqual(filtered["rows"][0]["fingerprint"], "gemini-4-neon-r")
+            self.assertTrue(filtered["rows"][0]["is_variant"])
+        finally:
+            conn.close()
+
+    def test_custom_timezones_fixed_offsets_and_case_insensitive_iana(self):
+        self.assertEqual(config.parse_fixed_offset("UTC+8")[0], "UTC+08:00")
+        self.assertEqual(config.parse_fixed_offset("+05:30")[0], "UTC+05:30")
+        self.assertEqual(config.parse_fixed_offset("GMT-4")[0], "UTC-04:00")
+        self.assertEqual(config.parse_fixed_offset("utc")[0], "UTC")
+        self.assertIsNone(config.parse_fixed_offset("UTC+25:00"))
+        self.assertIsNone(config.parse_fixed_offset("UTC+14:30"))
+
+        with tempfile.TemporaryDirectory() as td:
+            user_cfg = Path(td) / "config.json"
+            with mock.patch.object(config, "USER_CONFIG_PATH", user_cfg), \
+                 mock.patch.dict(config.CONFIG, {"timezone": "system"}, clear=True):
+                res = config.save_timezone("+05:30")
+                self.assertEqual(res["timezone"], "UTC+05:30")
+                self.assertEqual(res["offset"], "UTC+05:30")
+                self.assertIn("all_zones", res)
+                self.assertEqual(config.zone_offset(1795500000000), 5 * 3600 + 30 * 60)
+                if "Asia/Seoul" in config.all_timezones():
+                    res2 = config.save_timezone("asia/seoul")
+                    self.assertEqual(res2["timezone"], "Asia/Seoul")
+                with self.assertRaises(ValueError):
+                    config.save_timezone("Mars/Olympus_Mons")
+
+    def test_custom_date_range_upper_bound_buckets_and_validation(self):
+        # Insert 3 events across 3 distinct UTC days: Nov 10, Nov 12, Nov 15
+        ms_10 = int(dt.datetime(2026, 11, 10, 12, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)
+        ms_12 = int(dt.datetime(2026, 11, 12, 9, 30, tzinfo=dt.timezone.utc).timestamp() * 1000)
+        ms_15 = int(dt.datetime(2026, 11, 15, 18, 0, tzinfo=dt.timezone.utc).timestamp() * 1000)
+        conn = db.open_db(self.db_path)
+        try:
+            db.insert_events(conn, [
+                db.make_event("e10", "claude", "s10", "Claude Code", "anthropic", "claude-opus-5-5", "turn", ms_10, 100, 0, 0, 10),
+                db.make_event("e12", "claude", "s12", "Claude Code", "anthropic", "claude-opus-5-5", "turn", ms_12, 200, 0, 0, 20),
+                db.make_event("e15", "codex", "s15", "Codex", "openai", "gpt-6.2-sol", "turn", ms_15, 400, 0, 0, 40),
+            ])
+            db.upsert_sessions(conn, [
+                ("claude", "s10", "Day 10", r"C:\Users\demo\repo"),
+                ("claude", "s12", "Day 12", "/Users/demo/repo"),
+                ("codex", "s15", "Day 15", "/Users/demo/repo"),
+            ])
+            conn.commit()
+            with mock.patch.dict(config.CONFIG, {"timezone": "UTC"}):
+                # Multi-day custom range: Nov 11..Nov 13 -> ONLY Nov 12 included; previous Nov 8..Nov 10 -> Nov 10!
+                ov = analytics.build_overview(conn, {"range": ["custom"], "from": ["2026-11-11"], "to": ["2026-11-13"]})
+                self.assertEqual(ov["range"], "custom")
+                self.assertEqual(ov["from"], "2026-11-11")
+                self.assertEqual(ov["to"], "2026-11-13")
+                self.assertEqual(ov["unit"], "day")
+                self.assertEqual(ov["totals"]["calls"], 1)
+                self.assertEqual(ov["range_totals"]["calls"], 1)
+                self.assertEqual([b["key"] for b in ov["buckets"]], ["2026-11-11", "2026-11-12", "2026-11-13"])
+                self.assertEqual(ov["previous"]["calls"], 1)
+                self.assertEqual(sum(c["calls"] for row in ov["heatmap"] for c in row), 1)
+                self.assertEqual(sum(b["calls"] for b in ov["context_histogram"]), 1)
+
+                calls = analytics.build_calls(conn, {"range": ["custom"], "from": ["2026-11-11"], "to": ["2026-11-13"]})
+                self.assertEqual(calls["total"], 1)
+                self.assertEqual(calls["rows"][0]["id"], "e12")
+
+                # Single-day custom range -> hourly unit (24 hourly buckets)
+                ov_day = analytics.build_overview(conn, {"range": ["custom"], "from": ["2026-11-12"], "to": ["2026-11-12"]})
+                self.assertEqual(ov_day["unit"], "hour")
+                self.assertEqual(len(ov_day["buckets"]), 24)
+                self.assertEqual(ov_day["totals"]["calls"], 1)
+
+                # Invalid order rejected
+                with self.assertRaises(ValueError):
+                    analytics.parse_range({"range": ["custom"], "from": ["2026-11-15"], "to": ["2026-11-10"]})
+
+            # Windows project path basename extraction
+            self.assertEqual(analytics.project_label(r"C:\Users\demo\my-app\\"), "my-app")
+        finally:
+            conn.close()
+
+    def test_model_speed_metrics_sorting_and_outlier_guard(self):
+        now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+        conn = db.open_db(self.db_path)
+        try:
+            db.insert_events(conn, [
+                # Fast model: 600 out in 4000ms (150 tok/s), TTFT 1000ms -> decode 600/3s = 200 tok/s
+                db.make_event("s1", "antigravity", "sess1", "Antigravity", "google", "gemini-4-neon", "turn", now_ms, 500, 5000, 0, 600, duration_ms=4000, ttft_ms=1000),
+                # Same model with thinking-in-TTFT artifact (ttft >= 95% of dur): included in e2e & avg_ttft, excluded from decode_tps!
+                db.make_event("s2", "devin", "sess2", "Devin", "google", "gemini-4-neon", "turn", now_ms + 1000, 500, 5000, 0, 400, duration_ms=6000, ttft_ms=5900),
+                # Slower model: 250 out in 5000ms (50 tok/s), no TTFT
+                db.make_event("s3", "pi", "sess3", "Pi", "anthropic", "claude-opus-5-5", "turn", now_ms + 2000, 200, 1000, 0, 250, duration_ms=5000),
+                # Model without timing: tps must be None and must not pollute weighted averages
+                db.make_event("s4", "dsbot", "sess4", "DS Bot", "deepseek", "deepseek-v4.1-flash", "turn", now_ms + 3000, 200, 1000, 0, 1000),
+            ])
+            conn.commit()
+
+            ov = analytics.build_overview(conn, {"range": ["7d"]})
+            by_m = {m["id"]: m for m in ov["by_model"]}
+
+            # gemini-4-neon: (600 + 400) / (4s + 6s) = 100.0 tok/s e2e; decode_tps only uses s1 -> 200.0 tok/s
+            g = by_m["gemini-4-neon"]
+            self.assertEqual(g["speed_calls"], 2)
+            self.assertEqual(g["tps"], 100.0)
+            self.assertEqual(g["decode_tps"], 200.0)
+            self.assertEqual(g["avg_ttft_ms"], 3450)
+            self.assertEqual(g["avg_duration_ms"], 5000)
+
+            # claude-opus-5-5: 250 / 5s = 50.0 tok/s, no TTFT
+            c = by_m["claude-opus-5-5"]
+            self.assertEqual(c["tps"], 50.0)
+            self.assertIsNone(c["decode_tps"])
+            self.assertIsNone(c["avg_ttft_ms"])
+
+            # deepseek-v4.1-flash: no timing
+            d = by_m["deepseek-v4.1-flash"]
+            self.assertIsNone(d["tps"])
+            self.assertEqual(d["speed_calls"], 0)
+
+            # Totals weighted average: (600+400+250) / (4+6+5) = 1250 / 15 = 83.3 tok/s (ignores untimed s4)
+            self.assertEqual(ov["totals"]["tps"], 83.3)
+            self.assertEqual(ov["totals"]["speed_calls"], 3)
+
+            # Calls sorting by tps DESC puts timed rows in order (150, 66.7, 50) and untimed last
+            calls_desc = analytics.build_calls(conn, {"range": ["7d"], "sort": ["tps"], "dir": ["desc"]})
+            self.assertEqual([r["id"] for r in calls_desc["rows"]], ["s1", "s2", "s3", "s4"])
+            self.assertEqual(calls_desc["rows"][0]["tps"], 150.0)
+            self.assertEqual(calls_desc["rows"][0]["decode_tps"], 200.0)
+            self.assertIsNone(calls_desc["rows"][1]["decode_tps"])  # outlier guarded!
+            self.assertIsNone(calls_desc["rows"][3]["tps"])
+
+            # Calls sorting by tps ASC still keeps untimed rows at the bottom (50, 66.7, 150, None)
+            calls_asc = analytics.build_calls(conn, {"range": ["7d"], "sort": ["tps"], "dir": ["asc"]})
+            self.assertEqual([r["id"] for r in calls_asc["rows"]], ["s3", "s2", "s1", "s4"])
+
+            # Calls sorting by decode_tps DESC uses pure decode speed (200, fallback 66.7, fallback 50, None)
+            dec_desc = analytics.build_calls(conn, {"range": ["7d"], "sort": ["decode_tps"], "dir": ["desc"]})
+            self.assertEqual([r["id"] for r in dec_desc["rows"]], ["s1", "s2", "s3", "s4"])
+
+            # Session detail exposes per-turn speed and model speed
+            sess = analytics.build_session(conn, {"source": ["antigravity"], "id": ["sess1"]})
+            self.assertEqual(sess["totals"]["tps"], 150.0)
+            self.assertEqual(sess["turns"][0]["duration_ms"], 4000)
+            self.assertEqual(sess["turns"][0]["ttft_ms"], 1000)
+            self.assertEqual(sess["turns"][0]["tps"], 150.0)
+            self.assertEqual(sess["turns"][0]["decode_tps"], 200.0)
+        finally:
+            conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

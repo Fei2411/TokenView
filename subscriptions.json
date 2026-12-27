@@ -1,0 +1,225 @@
+{
+  "subscriptions": [
+    {
+      "id": "dsbot",
+      "label": "DS Bot",
+      "vendor": "DeepSeek / Multi-API",
+      "plan": "DS Bot",
+      "sources": [
+        "dsbot"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "devin",
+      "label": "Devin",
+      "vendor": "Cognition",
+      "plan": "Devin",
+      "sources": [
+        "devin"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "claude",
+      "label": "Claude",
+      "vendor": "Anthropic",
+      "plan": "Claude Code",
+      "sources": [
+        "claude"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "google-ai",
+      "label": "Google AI",
+      "vendor": "Google",
+      "plan": "Antigravity",
+      "sources": [
+        "antigravity"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "chatgpt",
+      "label": "ChatGPT",
+      "vendor": "OpenAI",
+      "plan": "Codex",
+      "sources": [
+        "codex"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "vendor": "Cursor",
+      "plan": "Cursor Account (T3 Cache)",
+      "sources": [
+        "cursor",
+        "grokbot"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "pi",
+      "label": "Pi",
+      "vendor": "Pi",
+      "plan": "Pi",
+      "sources": [
+        "pi"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "vendor": "OpenCode",
+      "plan": "Free",
+      "sources": [
+        "opencode"
+      ],
+      "monthly": 0
+    },
+    {
+      "id": "gemini-cli",
+      "label": "Gemini CLI",
+      "vendor": "Google",
+      "plan": "Gemini CLI",
+      "sources": [
+        "gemini_cli"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "qwen-code",
+      "label": "Qwen Code",
+      "vendor": "Alibaba Cloud",
+      "plan": "Qwen Code",
+      "sources": [
+        "qwen_code"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "cline",
+      "label": "Cline",
+      "vendor": "Cline",
+      "plan": "BYOK / API",
+      "sources": [
+        "cline"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "roo-code",
+      "label": "Roo Code",
+      "vendor": "Roo Code",
+      "plan": "BYOK / API",
+      "sources": [
+        "roo_code"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "kilo-code",
+      "label": "Kilo Code",
+      "vendor": "Kilo Code",
+      "plan": "BYOK / API",
+      "sources": [
+        "kilo_code"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "omp",
+      "label": "OMP",
+      "vendor": "Oh My Pi",
+      "plan": "BYOK / API",
+      "sources": [
+        "omp"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi Code",
+      "vendor": "Moonshot (Kimi)",
+      "plan": "Kimi Code",
+      "sources": [
+        "kimi"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "amp",
+      "label": "Amp",
+      "vendor": "Sourcegraph",
+      "plan": "Amp",
+      "sources": [
+        "amp"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "droid",
+      "label": "Factory Droid",
+      "vendor": "Factory",
+      "plan": "Factory Droid",
+      "sources": [
+        "droid"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "openclaw",
+      "label": "OpenClaw",
+      "vendor": "OpenClaw",
+      "plan": "BYOK / API",
+      "sources": [
+        "openclaw"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "copilot",
+      "label": "Copilot CLI",
+      "vendor": "GitHub",
+      "plan": "GitHub Copilot",
+      "sources": [
+        "copilot"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "vibe",
+      "label": "Mistral Vibe",
+      "vendor": "Mistral",
+      "plan": "Mistral Vibe",
+      "sources": [
+        "vibe"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "goose",
+      "label": "Goose",
+      "vendor": "Block",
+      "plan": "BYOK / API",
+      "sources": [
+        "goose"
+      ],
+      "monthly": null
+    },
+    {
+      "id": "hermes",
+      "label": "Hermes",
+      "vendor": "Nous Research",
+      "plan": "BYOK / API",
+      "sources": [
+        "hermes"
+      ],
+      "monthly": null
+    }
+  ]
+}
