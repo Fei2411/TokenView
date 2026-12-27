@@ -1,6 +1,6 @@
 # TokenView
 
-[中文文档](./README.zh-CN.md) · **Apache-2.0 License** · **Python 3.9+** · **Zero Dependencies**
+[中文文档](./README.zh-CN.md) · **Apache-2.0 License** · **Python 3.10+** · **Zero Dependencies**
 
 A local, offline token usage, prompt-cache efficiency, speed (`tok/s`), and backend model-fingerprint dashboard for coding agents (v2.1).
 
@@ -58,7 +58,7 @@ tokenview
 
 ### Requirements
 
-- **Python 3.9+** (standard library only).
+- **Python 3.10+** (standard library only).
 - **Codex `.jsonl.zst` archives**: Python 3.14+ uses built-in `compression.zstd`; earlier Python versions fall back automatically to optional `zstandard` or the `zstd` CLI if installed.
 - **Windows IANA timezones (optional)**: `system`, `UTC`, and fixed offsets (`UTC+08:00`, etc.) work out of the box. For named IANA zones (e.g. `America/Los_Angeles`) on Windows, run `pip install tzdata`.
 

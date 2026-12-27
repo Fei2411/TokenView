@@ -4,7 +4,7 @@ Thank you for helping improve TokenView!
 
 ## Design Principles
 
-- **Zero third-party dependencies**: keep the backend on Python 3 standard library (`>= 3.9`) and the frontend on vanilla ES Modules (no external CDNs or build tools).
+- **Zero third-party dependencies**: keep the backend on Python 3 standard library (`>= 3.10`) and the frontend on vanilla ES Modules (no external CDNs or build tools).
 - **Read-only on upstream agent logs**: never modify another agent's database or log files. For live SQLite databases in WAL mode, use `tokenview.db.copy_sqlite_safe()` to snapshot before reading.
 - **Privacy & localhost safety**: never log or upload user session content, and keep `127.0.0.1` binding plus `Host` / `Origin` checks intact.
 

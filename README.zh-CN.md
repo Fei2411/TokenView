@@ -1,6 +1,6 @@
 # TokenView
 
-[English README](./README.md) · **Apache-2.0 协议** · **Python 3.9+** · **零第三方依赖**
+[English README](./README.md) · **Apache-2.0 协议** · **Python 3.10+** · **零第三方依赖**
 
 本机全量 Coding Agent 的本地 Token 用量、缓存效率、生成速度（`tok/s`）与后端模型指纹分析面板（v2.1）。
 
@@ -58,7 +58,7 @@ tokenview
 
 ### 环境要求
 
-- **Python 3.9+**（仅使用标准库）。
+- **Python 3.10+**（仅使用标准库）。
 - **Codex `.jsonl.zst` 压缩归档**：Python 3.14+ 自动使用标准库 `compression.zstd`；更低版本会自动回退到可选 `zstandard` 包或系统 `zstd` CLI。
 - **Windows IANA 时区（可选）**：`system`、`UTC` 与 `UTC±HH:MM` 固定偏移开箱即用；如需在 Windows 使用具名 IANA 时区（如 `Asia/Shanghai`、`America/Los_Angeles`），可执行 `pip install tzdata`。
 
