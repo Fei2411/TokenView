@@ -4,6 +4,19 @@
 
 [English](./README.md) · Apache-2.0 · Python 3.10+ · 零第三方依赖
 
+## 快速开始
+
+```bash
+git clone https://github.com/Fei2411/TokenView.git
+cd TokenView
+python3 -m tokenview          # http://127.0.0.1:8787
+```
+
+```bash
+python3 -m tokenview --demo   # 使用合成数据试用（不读取本机日志）
+pip install . && tokenview    # 或直接安装为命令行工具
+```
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/overview-dark.png" />
@@ -22,29 +35,6 @@
   <img alt="TokenView 模型单价与后端指纹" src="./docs/screenshots/models-light.png" width="100%" />
 </p>
 </details>
-
-## 核心特点
-
-- **零依赖** — 纯 Python 标准库后端 + 原生 ES Module 前端，无需构建、无外部 CDN。
-- **23 个本地数据源** — 自动只读扫描 macOS / Linux / Windows 主流 Coding Agent 日志。
-- **精准缓存与成本** — 拆分未缓存输入、5m/1h 缓存写、缓存读与输出，支持在线热改单价。
-- **速度与模型指纹** — 统计纯吐字速度（`tok/s`）与 TTFT，识别服务端灰度/变体模型路由。
-- **纯本地隐私优先** — 默认仅绑定 `127.0.0.1`，内置 SQLite WAL 缓存、`Host`/`Origin` 防护、亮暗主题与中英双语。
-
-## 快速开始
-
-```bash
-git clone https://github.com/Fei2411/TokenView.git
-cd TokenView
-python3 -m tokenview          # http://127.0.0.1:8787
-```
-
-使用合成数据试用（不读取真实日志），或直接安装为命令行工具：
-
-```bash
-python3 -m tokenview --demo
-pip install . && tokenview
-```
 
 ## 支持的数据源（23）
 
@@ -79,15 +69,21 @@ pip install . && tokenview
 
 </details>
 
-## 常用参数与数据目录
+## 核心特点
 
-运行态缓存（`tokenview.db`）和界面修改（`config.json`、`prices.local.json`）均隔离在 `./data`（已 gitignore）或安装后的 `~/.local/share/tokenview`，不污染仓库默认文件。
+- **零依赖** — 纯 Python 标准库 + 原生 ES Module，无需构建、无外部 CDN。
+- **纯本地只读** — 默认仅绑定 `127.0.0.1`，缓存写入本地 `./data`（SQLite WAL），内置 `Host`/`Origin` 防护。
+- **精准缓存与成本** — 拆分未缓存输入、5m/1h 缓存写、缓存读与输出，支持在线热改单价。
+- **速度与模型指纹** — 统计纯吐字速度（`tok/s`）与 TTFT，识别服务端灰度/变体模型路由。
+- **跨平台与双语** — 支持 macOS / Linux / Windows、自定义时区与日期区间、亮暗主题与中英切换。
+
+## 常用参数
 
 - `--host` / `--port` — 监听地址与端口（默认 `127.0.0.1:8787`）
-- `--data-dir` / `TOKENVIEW_DATA_DIR` — 自定义运行态数据目录
+- `--data-dir` / `TOKENVIEW_DATA_DIR` — 运行态缓存与本地覆盖配置目录（默认 `./data` 或 `~/.local/share/tokenview`）
 - `--no-ingest` — 仅查询已有缓存库，不扫描本地日志
 - `--demo` — 使用隔离的合成数据启动
-- macOS 常驻服务模板：[contrib/launchd/com.tokenview.server.plist.example](./contrib/launchd/com.tokenview.server.plist.example)
+- macOS 常驻服务：[contrib/launchd/com.tokenview.server.plist.example](./contrib/launchd/com.tokenview.server.plist.example)
 
 ## 测试与协议
 
@@ -95,4 +91,4 @@ pip install . && tokenview
 python -m unittest discover -s tests -v
 ```
 
-贡献指南见 [CONTRIBUTING.md](./CONTRIBUTING.md)，安全说明见 [SECURITY.md](./SECURITY.md)，基于 [Apache-2.0](./LICENSE) 协议开源。
+[CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [Apache-2.0](./LICENSE)

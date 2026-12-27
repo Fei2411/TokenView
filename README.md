@@ -1,8 +1,21 @@
 # TokenView
 
-Local, zero-dependency token usage, prompt-cache efficiency, and speed dashboard for coding agents.
+Local, zero-dependency token usage, cache efficiency, and speed dashboard for coding agents.
 
 [中文文档](./README.zh-CN.md) · Apache-2.0 · Python 3.10+ · Zero dependencies
+
+## Quick Start
+
+```bash
+git clone https://github.com/Fei2411/TokenView.git
+cd TokenView
+python3 -m tokenview          # http://127.0.0.1:8787
+```
+
+```bash
+python3 -m tokenview --demo   # try with synthetic data (no local logs read)
+pip install . && tokenview    # or install as a CLI tool
+```
 
 <p align="center">
   <picture>
@@ -22,29 +35,6 @@ Local, zero-dependency token usage, prompt-cache efficiency, and speed dashboard
   <img alt="TokenView Models &amp; Fingerprints" src="./docs/screenshots/models-light.png" width="100%" />
 </p>
 </details>
-
-## Why TokenView
-
-- **Zero dependencies** — Pure Python stdlib backend + vanilla ES Module frontend, no build step or external CDNs.
-- **23 coding agents** — Auto-discovers local logs read-only across macOS, Linux, and Windows.
-- **Accurate cache & cost** — Splits uncached input, 5m/1h cache writes, cache reads, and output; supports live price overrides.
-- **Speed & fingerprints** — Tracks decode `tok/s` and TTFT, and flags backend model variants/canaries.
-- **Private by default** — Runs locally on `127.0.0.1` with SQLite WAL caching, `Host`/`Origin` guards, light/dark themes, and EN/ZH UI.
-
-## Quick Start
-
-```bash
-git clone https://github.com/Fei2411/TokenView.git
-cd TokenView
-python3 -m tokenview          # http://127.0.0.1:8787
-```
-
-Try with synthetic data (touches no local logs), or install as a CLI:
-
-```bash
-python3 -m tokenview --demo
-pip install . && tokenview
-```
 
 ## Supported Sources (23)
 
@@ -79,15 +69,21 @@ pip install . && tokenview
 
 </details>
 
-## CLI & Data
+## Features
 
-Runtime cache (`tokenview.db`) and UI edits (`config.json`, `prices.local.json`) live in `./data` (gitignored) or `~/.local/share/tokenview` when installed, keeping repo defaults clean.
+- **Zero dependencies** — Pure Python stdlib + vanilla ES Modules, no build step or external CDNs.
+- **Read-only & local** — Binds `127.0.0.1` by default, caches to local SQLite WAL (`./data`), with `Host`/`Origin` guards.
+- **Cache & cost accuracy** — Splits uncached input, 5m/1h cache writes, cache reads, and output; live local price overrides.
+- **Speed & fingerprints** — Tracks decode `tok/s` and TTFT, and flags backend model variants/canaries.
+- **Cross-platform & bilingual** — macOS / Linux / Windows, custom timezones & date ranges, light/dark themes, EN/ZH UI.
+
+## Options
 
 - `--host` / `--port` — Bind address and port (default `127.0.0.1:8787`)
-- `--data-dir` / `TOKENVIEW_DATA_DIR` — Custom runtime data directory
+- `--data-dir` / `TOKENVIEW_DATA_DIR` — Runtime cache & local overrides directory (default `./data` or `~/.local/share/tokenview`)
 - `--no-ingest` — Serve existing SQLite cache without scanning logs
 - `--demo` — Launch with isolated synthetic data
-- macOS background service template: [contrib/launchd/com.tokenview.server.plist.example](./contrib/launchd/com.tokenview.server.plist.example)
+- macOS background service: [contrib/launchd/com.tokenview.server.plist.example](./contrib/launchd/com.tokenview.server.plist.example)
 
 ## Development & License
 
@@ -95,4 +91,4 @@ Runtime cache (`tokenview.db`) and UI edits (`config.json`, `prices.local.json`)
 python -m unittest discover -s tests -v
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md). Licensed under [Apache-2.0](./LICENSE).
+[CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [Apache-2.0](./LICENSE)
