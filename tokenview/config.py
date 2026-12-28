@@ -92,6 +92,7 @@ MODEL_LABELS = {
     "gpt-6.2-astra": "GPT-6.2 Astra",
     "gpt-5.6-luna": "GPT-5.6 Luna",
     "codex-auto-review": "Codex Auto Review",
+    "claude-opus-5-6": "Claude Opus 5.6",
     "claude-opus-5-5": "Claude Opus 5.5",
     "claude-sonnet-5-5": "Claude Sonnet 5.5",
     "claude-haiku-5-5": "Claude Haiku 5.5",
@@ -495,6 +496,8 @@ def canonical_model(raw):
 
     # Anthropic Claude family
     if "opus" in low:
+        if "5.6" in low or "5-6" in low:
+            return "claude-opus-5-6"
         if "5.5" in low or "5-5" in low:
             return "claude-opus-5-5"
         if "4.8" in low or "4-8" in low:

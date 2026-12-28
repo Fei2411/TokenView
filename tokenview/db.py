@@ -79,14 +79,24 @@ def init_db(db_path=None):
     else:
         conn.executescript(SCHEMA)
         # Re-normalize models and repair providers on startup if canonical rules evolved
-        rows = conn.execute("SELECT DISTINCT model, provider FROM events").fetchall()
-        for raw_model, raw_provider in rows:
-            norm = canonical_model(raw_model)
+        rows = conn.execute(
+            "SELECT DISTINCT model, raw_model, fingerprint, provider FROM events"
+        ).fetchall()
+        for stored_model, raw_model, fp, raw_provider in rows:
+            norm = canonical_model(stored_model)
+            # Recover rows previously folded into a coarser fallback (e.g. claude-opus-5-6 -> claude-opus-5)
+            # only when raw_model/fingerprint now resolves to a more specific ID under the same prefix.
+            if norm == stored_model:
+                candidate = (raw_model or fp or "").strip()
+                if candidate and not candidate.startswith("MODEL_PLACEHOLDER_"):
+                    cand_norm = canonical_model(candidate)
+                    if cand_norm != stored_model and cand_norm.startswith(stored_model + "-"):
+                        norm = cand_norm
             true_prov = infer_provider(norm, fallback=raw_provider)
-            if norm != raw_model or true_prov != raw_provider:
+            if norm != stored_model or true_prov != raw_provider:
                 conn.execute(
-                    "UPDATE events SET model=?, provider=? WHERE model=? AND provider=?",
-                    (norm, true_prov, raw_model, raw_provider),
+                    "UPDATE events SET model=?, provider=? WHERE model=? AND raw_model=? AND fingerprint=? AND provider=?",
+                    (norm, true_prov, stored_model, raw_model, fp, raw_provider),
                 )
     conn.commit()
     conn.close()

@@ -13,6 +13,8 @@ from tokenview import analytics, config, db
 class TestConfigAndPricing(unittest.TestCase):
     def test_canonical_model_and_provider_inference(self):
         cases = [
+            ("claude-opus-5-6", "claude-opus-5-6", "anthropic"),
+            ("Claude Opus 5.6 High", "claude-opus-5-6", "anthropic"),
             ("Claude Opus 5.5 High", "claude-opus-5-5", "anthropic"),
             ("claude-sonnet-5-5-high", "claude-sonnet-5-5", "anthropic"),
             ("claude-fable-5-1-thinking-high", "claude-fable-5-1", "anthropic"),
@@ -221,6 +223,10 @@ class TestAnalyticsAndDST(unittest.TestCase):
         self.assertTrue(config.is_variant_fingerprint("gemini-4-argon", "gemini-4-argon-trial"))
         self.assertTrue(config.is_variant_fingerprint("deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"))
         self.assertTrue(config.is_variant_fingerprint("claude-opus-5-5", "claude-opus-5-5-20261201"))
+        self.assertFalse(config.is_variant_fingerprint("claude-opus-5-6", "claude-opus-5-6"))
+        self.assertTrue(config.is_variant_fingerprint("claude-opus-5-6", "claude-opus-5-6-20261220"))
+        self.assertEqual(config.model_label("claude-opus-5-6"), "Claude Opus 5.6")
+        self.assertIsNotNone(config.price_for("claude-opus-5-6"))
         self.assertTrue(config.is_variant_fingerprint("swe-2.1", "devin/swe-2-1-preview"))
         self.assertFalse(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon"))
         self.assertFalse(config.is_variant_fingerprint("gemini-4-neon", "gemini-4-neon-xhigh"))
@@ -407,6 +413,50 @@ class TestAnalyticsAndDST(unittest.TestCase):
             self.assertEqual(sess["turns"][0]["ttft_ms"], 1000)
             self.assertEqual(sess["turns"][0]["tps"], 150.0)
             self.assertEqual(sess["turns"][0]["decode_tps"], 200.0)
+        finally:
+            conn.close()
+
+    def test_init_db_recovers_more_specific_canonical_model(self):
+        now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+        conn = db.open_db(self.db_path)
+        try:
+            # Simulate a cached row written before claude-opus-5-6 had an explicit rule
+            conn.execute(
+                db.INSERT_SQL,
+                (
+                    "legacy1", "claude", "s1", "Claude Code", "anthropic",
+                    "claude-opus-5", "claude-opus-5-6", "claude-opus-5-6",
+                    "turn", now_ms, 100, 0, 0, 0, 50, None, None, None,
+                ),
+            )
+            # Ensure unrelated rows with effort suffixes or orchestrator fingerprints are untouched
+            conn.execute(
+                db.INSERT_SQL,
+                (
+                    "codex1", "codex", "s2", "Codex", "openai",
+                    "gpt-6.3-astra", "gpt-6.3-astra (high)", "gpt-6.3-astra",
+                    "turn", now_ms, 100, 0, 0, 0, 50, None, None, None,
+                ),
+            )
+            conn.execute(
+                db.INSERT_SQL,
+                (
+                    "orch1", "antigravity", "s3", "Antigravity", "google",
+                    "gemini-pro-orchestrator-argon", "Orchestrator (Argon)", "gemini-flash-worker-agy",
+                    "turn", now_ms, 100, 0, 0, 0, 50, None, None, None,
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        db.init_db(self.db_path)
+        conn = db.open_db(self.db_path)
+        try:
+            rows = dict(conn.execute("SELECT id, model FROM events").fetchall())
+            self.assertEqual(rows["legacy1"], "claude-opus-5-6")
+            self.assertEqual(rows["codex1"], "gpt-6.3-astra")
+            self.assertEqual(rows["orch1"], "gemini-pro-orchestrator-argon")
         finally:
             conn.close()
 
